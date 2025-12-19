@@ -1,0 +1,1632 @@
+openapi: 3.0.3
+info:
+  title: AutoService Management API
+  description: |
+    ## 🚗 REST API для управления автомастерской
+
+    Полнофункциональное API для автоматизации работы автосервиса.
+
+    ### Основные возможности:
+    - Управление клиентами и их автомобилями
+    - Учет запчастей на складе
+    - Управление персоналом (механики)
+    - Каталог услуг
+    - Оформление заказов на обслуживание
+    - Отчеты и аналитика
+  version: 1.0.0
+  contact:
+    name: AutoService Team
+    email: support@autoservice.example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:8000
+    description: Локальный сервер разработки
+
+tags:
+  - name: Клиенты
+    description: Управление клиентами автомастерской
+  - name: Автомобили
+    description: Управление автомобилями клиентов
+  - name: Запчасти
+    description: Управление складом запчастей
+  - name: Механики
+    description: Управление персоналом
+  - name: Услуги
+    description: Каталог услуг мастерской
+  - name: Обслуживание
+    description: Управление заказами на обслуживание
+  - name: Боксы
+    description: Управление ремонтными боксами
+  - name: Система
+    description: Системные эндпоинты
+
+paths:
+
+  # ==================== СИСТЕМНЫЕ ЭНДПОИНТЫ ====================
+  /:
+    get:
+      tags: [Система]
+      summary: Корневой эндпоинт
+      description: Возвращает информацию о API и доступные эндпоинты
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RootResponse'
+              example:
+                message: "Добро пожаловать в AutoService API!"
+                version: "1.0.0"
+                documentation: "/docs"
+                endpoints:
+                  clients: "/clients"
+                  cars: "/cars"
+                  mechanics: "/mechanics"
+                  maintenance: "/maintenance"
+
+  /health:
+    get:
+      tags: [Система]
+      summary: Проверка здоровья системы
+      description: Проверяет доступность всех компонентов системы
+      responses:
+        200:
+          description: Система работает корректно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: "healthy"
+                timestamp: "2024-01-15T10:30:00Z"
+                database: "connected"
+        500:
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: "Internal server error"
+                timestamp: "2024-01-15T10:30:00Z"
+
+  # ==================== КЛИЕНТЫ ====================
+  /clients:
+    get:
+      tags: [Клиенты]
+      summary: Получить список клиентов
+      description: Возвращает список клиентов с пагинацией
+      parameters:
+        - in: query
+          name: skip
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: Количество пропускаемых записей
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 100
+          description: Максимальное количество записей
+      responses:
+        200:
+          description: Успешно получен список клиентов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientsListResponse'
+        500:
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags: [Клиенты]
+      summary: Создать нового клиента
+      description: Регистрация нового клиента в системе
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientCreate'
+            example:
+              lastname: "Иванов"
+              firstname: "Иван"
+              middlename: "Иванович"
+              phonenumber: "+79001234567"
+              email: "ivanov@example.com"
+      responses:
+        201:
+          description: Клиент успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientResponse'
+        400:
+          description: Неверные данные клиента
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        422:
+          description: Ошибка валидации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /clients/{client_id}:
+    get:
+      tags: [Клиенты]
+      summary: Получить клиента по ID
+      parameters:
+        - in: path
+          name: client_id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID клиента
+      responses:
+        200:
+          description: Клиент найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientResponse'
+        404:
+          description: Клиент не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: "Клиент с ID 999 не найден"
+        422:
+          description: Неверный параметр запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /clients/{client_id}/cars:
+    get:
+      tags: [Клиенты]
+      summary: Получить автомобили клиента
+      parameters:
+        - in: path
+          name: client_id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID клиента
+      responses:
+        200:
+          description: Список автомобилей клиента
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CarResponse'
+        404:
+          description: Клиент не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ==================== АВТОМОБИЛИ ====================
+  /cars:
+    get:
+      tags: [Автомобили]
+      summary: Получить список автомобилей
+      parameters:
+        - in: query
+          name: owner_id
+          schema:
+            type: integer
+            minimum: 1
+          description: Фильтр по владельцу
+        - in: query
+          name: skip
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: Количество пропускаемых записей
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 100
+          description: Максимальное количество записей
+      responses:
+        200:
+          description: Список автомобилей
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarsListResponse'
+        422:
+          description: Неверные параметры запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+    post:
+      tags: [Автомобили]
+      summary: Добавить автомобиль
+      description: Регистрация нового автомобиля в системе
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CarCreate'
+            example:
+              vin: "1HGCM82633A123456"
+              make: "Toyota"
+              model: "Camry"
+              year: 2020
+              color: "Черный"
+              registrationnumber: "А123БВ777"
+              ownerid: 1
+      responses:
+        201:
+          description: Автомобиль успешно добавлен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarResponse'
+        400:
+          description: Неверные данные автомобиля
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        409:
+          description: Автомобиль с таким VIN уже существует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: "Автомобиль с VIN 1HGCM82633A123456 уже зарегистрирован"
+
+  /cars/{vin}:
+    get:
+      tags: [Автомобили]
+      summary: Получить автомобиль по VIN
+      parameters:
+        - in: path
+          name: vin
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-HJ-NPR-Z0-9]{17}$'
+          description: VIN номер автомобиля (17 символов)
+      responses:
+        200:
+          description: Автомобиль найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarResponse'
+        404:
+          description: Автомобиль не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        422:
+          description: Неверный формат VIN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /cars/owner/{owner_id}:
+    get:
+      tags: [Автомобили]
+      summary: Получить автомобили владельца
+      parameters:
+        - in: path
+          name: owner_id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID владельца
+      responses:
+        200:
+          description: Список автомобилей владельца
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CarResponse'
+        404:
+          description: Владелец не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ==================== ЗАПЧАСТИ ====================
+  /parts:
+    get:
+      tags: [Запчасти]
+      summary: Получить список запчастей
+      parameters:
+        - in: query
+          name: type
+          schema:
+            type: string
+          description: Фильтр по типу запчасти
+        - in: query
+          name: min_price
+          schema:
+            type: number
+            minimum: 0
+            default: 0
+          description: Минимальная цена
+        - in: query
+          name: max_price
+          schema:
+            type: number
+            minimum: 0
+            default: 100000
+          description: Максимальная цена
+        - in: query
+          name: skip
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: Количество пропускаемых записей
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 100
+          description: Максимальное количество записей
+      responses:
+        200:
+          description: Список запчастей
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartsListResponse'
+        422:
+          description: Неверные параметры запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+    post:
+      tags: [Запчасти]
+      summary: Добавить запчасть на склад
+      description: Добавление новой запчасти на склад
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartCreate'
+            example:
+              name: "Масляный фильтр"
+              serialnumber: "FIL-001"
+              type: "Фильтр"
+              quantity: 50
+              price: 1200.50
+      responses:
+        201:
+          description: Запчасть успешно добавлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartResponse'
+        400:
+          description: Неверные данные запчасти
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        422:
+          description: Ошибка валидации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /parts/low-stock:
+    get:
+      tags: [Запчасти]
+      summary: Получить запчасти с низким запасом
+      description: Возвращает запчасти, количество которых ниже указанного порога
+      parameters:
+        - in: query
+          name: threshold
+          schema:
+            type: integer
+            minimum: 1
+            default: 10
+          description: Порог низкого запаса
+      responses:
+        200:
+          description: Список запчастей с низким запасом
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PartResponse'
+        422:
+          description: Неверный параметр запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /parts/availability:
+    post:
+      tags: [Запчасти]
+      summary: Проверить наличие запчастей
+      description: Проверяет доступность указанных запчастей на складе
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                parts:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PartRequest'
+                  minItems: 1
+              required: [parts]
+            example:
+              parts:
+                - name: "Масляный фильтр"
+                  quantity: 2
+                - name: "Тормозные колодки"
+                  quantity: 1
+      responses:
+        200:
+          description: Результат проверки наличия
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityResponse'
+        400:
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        422:
+          description: Ошибка валидации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  # ==================== МЕХАНИКИ ====================
+  /mechanics:
+    get:
+      tags: [Механики]
+      summary: Получить список механиков
+      parameters:
+        - in: query
+          name: specialization
+          schema:
+            type: string
+          description: Фильтр по специализации
+        - in: query
+          name: skip
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: Количество пропускаемых записей
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 100
+          description: Максимальное количество записей
+      responses:
+        200:
+          description: Список механиков
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicsListResponse'
+
+    post:
+      tags: [Механики]
+      summary: Добавить механика
+      description: Регистрация нового механика в системе
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MechanicCreate'
+            example:
+              fullname: "Сидоров Алексей Владимирович"
+              specialization: "Двигатель"
+              qualification: 5
+              workschedule: "Пн-Пт, 9:00-18:00"
+      responses:
+        201:
+          description: Механик успешно добавлен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicResponse'
+        400:
+          description: Неверные данные механика
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        422:
+          description: Ошибка валидации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /mechanics/{mechanic_id}:
+    get:
+      tags: [Механики]
+      summary: Получить механика по ID
+      parameters:
+        - in: path
+          name: mechanic_id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID механика
+      responses:
+        200:
+          description: Механик найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicResponse'
+        404:
+          description: Механик не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        422:
+          description: Неверный параметр запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /mechanics/specialization/{specialization}:
+    get:
+      tags: [Механики]
+      summary: Получить механиков по специализации
+      parameters:
+        - in: path
+          name: specialization
+          required: true
+          schema:
+            type: string
+          description: Специализация механиков
+      responses:
+        200:
+          description: Список механиков по специализации
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MechanicResponse'
+        404:
+          description: Механики с такой специализацией не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ==================== УСЛУГИ ====================
+  /services:
+    get:
+      tags: [Услуги]
+      summary: Получить список услуг
+      parameters:
+        - in: query
+          name: skip
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: Количество пропускаемых записей
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 100
+          description: Максимальное количество записей
+      responses:
+        200:
+          description: Список услуг
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServiceResponse'
+
+  /services/{service_id}:
+    get:
+      tags: [Услуги]
+      summary: Получить услугу по ID
+      parameters:
+        - in: path
+          name: service_id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID услуги
+      responses:
+        200:
+          description: Услуга найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceResponse'
+        404:
+          description: Услуга не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ==================== ОБСЛУЖИВАНИЕ ====================
+  /maintenance:
+    get:
+      tags: [Обслуживание]
+      summary: Получить список обслуживаний
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [registered, in_diagnosis, in_progress, waiting_for_parts, completed, cancelled]
+          description: Фильтр по статусу
+        - in: query
+          name: skip
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: Количество пропускаемых записей
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 100
+          description: Максимальное количество записей
+      responses:
+        200:
+          description: Список обслуживаний
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceListResponse'
+        422:
+          description: Неверные параметры запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+    post:
+      tags: [Обслуживание]
+      summary: Создать запись обслуживания
+      description: Создание нового заказа на обслуживание
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceCreate'
+            example:
+              car_vin: "1HGCM82633A123456"
+              problem_description: "Стук в двигателе при холодном запуске"
+              services: [1, 2]
+              parts:
+                - part_id: 1
+                  quantity: 2
+      responses:
+        201:
+          description: Обслуживание создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceResponse'
+        400:
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        404:
+          description: Автомобиль не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        422:
+          description: Ошибка валидации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /maintenance/{maintenance_id}:
+    get:
+      tags: [Обслуживание]
+      summary: Получить обслуживание по ID
+      parameters:
+        - in: path
+          name: maintenance_id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID обслуживания
+      responses:
+        200:
+          description: Информация об обслуживании
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceDetailResponse'
+        404:
+          description: Обслуживание не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        422:
+          description: Неверный параметр запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+    put:
+      tags: [Обслуживание]
+      summary: Обновить обслуживание
+      description: Обновление статуса или информации об обслуживании
+      parameters:
+        - in: path
+          name: maintenance_id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [in_progress, completed, cancelled]
+                notes:
+                  type: string
+              required: [status]
+      responses:
+        200:
+          description: Обслуживание обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceResponse'
+        404:
+          description: Обслуживание не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        422:
+          description: Ошибка валидации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /maintenance/{maintenance_id}/parts:
+    post:
+      tags: [Обслуживание]
+      summary: Добавить запчасть к обслуживанию
+      description: Добавление использованной запчасти к обслуживанию
+      parameters:
+        - in: path
+          name: maintenance_id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                part_id:
+                  type: integer
+                  minimum: 1
+                quantity:
+                  type: integer
+                  minimum: 1
+              required: [part_id, quantity]
+            example:
+              part_id: 1
+              quantity: 2
+      responses:
+        200:
+          description: Запчасть добавлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartAdditionResponse'
+        400:
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        404:
+          description: Обслуживание или запчасть не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        422:
+          description: Ошибка валидации
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /maintenance/active:
+    get:
+      tags: [Обслуживание]
+      summary: Получить активные обслуживания
+      description: Возвращает список обслуживаний со статусами in_progress, in_diagnosis, waiting_for_parts
+      responses:
+        200:
+          description: Список активных обслуживаний
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MaintenanceResponse'
+
+  /maintenance/car/{vin}:
+    get:
+      tags: [Обслуживание]
+      summary: Получить историю обслуживания автомобиля
+      parameters:
+        - in: path
+          name: vin
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-HJ-NPR-Z0-9]{17}$'
+          description: VIN номер автомобиля
+      responses:
+        200:
+          description: История обслуживания автомобиля
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MaintenanceResponse'
+        404:
+          description: Автомобиль не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ==================== БОКСЫ ====================
+  /boxes:
+    get:
+      tags: [Боксы]
+      summary: Получить список боксов
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [free, busy, maintenance]
+          description: Фильтр по статусу
+        - in: query
+          name: capacity
+          schema:
+            type: integer
+            minimum: 1
+          description: Минимальная вместимость
+      responses:
+        200:
+          description: Список боксов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BoxResponse'
+        422:
+          description: Неверные параметры запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /boxes/{box_id}:
+    get:
+      tags: [Боксы]
+      summary: Получить информацию о боксе
+      parameters:
+        - in: path
+          name: box_id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID бокса
+      responses:
+        200:
+          description: Информация о боксе
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxResponse'
+        404:
+          description: Бокс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /boxes/{box_id}/availability:
+    get:
+      tags: [Боксы]
+      summary: Получить доступные даты для бокса
+      description: Возвращает свободные даты и временные слоты для указанного бокса
+      parameters:
+        - in: path
+          name: box_id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID бокса
+        - in: query
+          name: days_ahead
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 30
+            default: 14
+          description: Количество дней для проверки
+      responses:
+        200:
+          description: Информация о доступности
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxAvailabilityResponse'
+        404:
+          description: Бокс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        422:
+          description: Неверные параметры запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+components:
+  schemas:
+    # ==================== БАЗОВЫЕ СХЕМЫ ====================
+    ErrorResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+          description: Описание ошибки
+        error_code:
+          type: string
+          description: Код ошибки
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+          description: Время возникновения ошибки
+      required: [detail]
+
+    ValidationError:
+      type: object
+      properties:
+        detail:
+          type: array
+          items:
+            type: object
+            properties:
+              loc:
+                type: array
+                items:
+                  type: string
+              msg:
+                type: string
+              type:
+                type: string
+        body:
+          type: object
+          additionalProperties: true
+          nullable: true
+      required: [detail]
+
+    # ==================== ОТВЕТЫ СИСТЕМЫ ====================
+    RootResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        version:
+          type: string
+        documentation:
+          type: string
+        endpoints:
+          type: object
+          additionalProperties:
+            type: string
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, unhealthy]
+        timestamp:
+          type: string
+          format: date-time
+        database:
+          type: string
+          enum: [connected, disconnected]
+        services:
+          type: object
+          additionalProperties:
+            type: boolean
+          nullable: true
+
+    # ==================== КЛИЕНТЫ ====================
+    ClientCreate:
+      type: object
+      required: [lastname, firstname, phonenumber]
+      properties:
+        lastname:
+          type: string
+          maxLength: 50
+          description: Фамилия
+        firstname:
+          type: string
+          maxLength: 50
+          description: Имя
+        middlename:
+          type: string
+          maxLength: 50
+          description: Отчество
+          nullable: true
+        phonenumber:
+          type: string
+          maxLength: 20
+          description: Номер телефона
+        email:
+          type: string
+          maxLength: 100
+          format: email
+          description: Электронная почта
+          nullable: true
+
+    ClientResponse:
+      allOf:
+        - $ref: '#/components/schemas/ClientCreate'
+        - type: object
+          properties:
+            clientid:
+              type: integer
+              description: Уникальный идентификатор клиента
+            created_at:
+              type: string
+              format: date-time
+              description: Дата создания
+
+    ClientsListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientResponse'
+        total:
+          type: integer
+          description: Общее количество клиентов
+        skip:
+          type: integer
+        limit:
+          type: integer
+
+    # ==================== АВТОМОБИЛИ ====================
+    CarCreate:
+      type: object
+      required: [vin, make, model, year, registrationnumber]
+      properties:
+        vin:
+          type: string
+          pattern: '^[A-HJ-NPR-Z0-9]{17}$'
+          description: VIN номер (17 символов)
+        make:
+          type: string
+          maxLength: 50
+          description: Марка
+        model:
+          type: string
+          maxLength: 50
+          description: Модель
+        year:
+          type: integer
+          minimum: 1900
+          maximum: 2100
+          description: Год выпуска
+        color:
+          type: string
+          maxLength: 30
+          description: Цвет
+          nullable: true
+        registrationnumber:
+          type: string
+          maxLength: 15
+          description: Регистрационный номер
+        ownerid:
+          type: integer
+          description: ID владельца
+          nullable: true
+          minimum: 1
+
+    CarResponse:
+      allOf:
+        - $ref: '#/components/schemas/CarCreate'
+        - type: object
+          properties:
+            created_at:
+              type: string
+              format: date-time
+              description: Дата создания
+
+    CarsListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CarResponse'
+        total:
+          type: integer
+
+    # ==================== ЗАПЧАСТИ ====================
+    PartCreate:
+      type: object
+      required: [name, type, price]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          description: Название запчасти
+        serialnumber:
+          type: string
+          maxLength: 50
+          description: Артикул/серийный номер
+          nullable: true
+        type:
+          type: string
+          maxLength: 50
+          description: Тип запчасти
+        quantity:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Количество на складе
+        price:
+          type: number
+          minimum: 0
+          description: Цена за единицу
+
+    PartResponse:
+      allOf:
+        - $ref: '#/components/schemas/PartCreate'
+        - type: object
+          properties:
+            partid:
+              type: integer
+              description: Уникальный идентификатор запчасти
+            last_updated:
+              type: string
+              format: date-time
+
+    PartsListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartResponse'
+        total:
+          type: integer
+
+    PartRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Название запчасти
+          nullable: true
+        type:
+          type: string
+          description: Тип запчасти
+          nullable: true
+        quantity:
+          type: integer
+          minimum: 1
+          description: Требуемое количество
+
+    AvailabilityResponse:
+      type: object
+      properties:
+        all_available:
+          type: boolean
+          description: Все запчасти доступны в требуемом количестве
+        available_parts:
+          type: array
+          items:
+            type: object
+            properties:
+              part_id:
+                type: integer
+              name:
+                type: string
+              available_quantity:
+                type: integer
+              requested_quantity:
+                type: integer
+        unavailable_parts:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              reason:
+                type: string
+              missing_quantity:
+                type: integer
+                description: Сколько не хватает
+        need_to_order:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              needed:
+                type: integer
+
+    PartAdditionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        used_part_id:
+          type: string
+          description: Идентификатор записи в UsedParts
+        quantity_used:
+          type: integer
+        unit_price:
+          type: number
+        total_cost:
+          type: number
+        remaining_stock:
+          type: integer
+          description: Остаток на складе после списания
+
+    # ==================== МЕХАНИКИ ====================
+    MechanicCreate:
+      type: object
+      required: [fullname, specialization, workschedule]
+      properties:
+        fullname:
+          type: string
+          maxLength: 100
+          description: Полное имя
+        specialization:
+          type: string
+          maxLength: 100
+          description: Специализация
+        qualification:
+          type: integer
+          minimum: 1
+          maximum: 6
+          default: 1
+          description: Квалификационный разряд
+        workschedule:
+          type: string
+          maxLength: 100
+          description: Рабочий график
+
+    MechanicResponse:
+      allOf:
+        - $ref: '#/components/schemas/MechanicCreate'
+        - type: object
+          properties:
+            id:
+              type: integer
+              description: Уникальный идентификатор механика
+            created_at:
+              type: string
+              format: date-time
+
+    MechanicsListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MechanicResponse'
+        total:
+          type: integer
+
+    # ==================== УСЛУГИ ====================
+    ServiceResponse:
+      type: object
+      properties:
+        serviceid:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        standardcost:
+          type: number
+          minimum: 0
+        estimatedduration:
+          type: integer
+          description: Примерное время выполнения (минуты)
+          minimum: 1
+        recommendedmaterials:
+          type: string
+          nullable: true
+
+    # ==================== ОБСЛУЖИВАНИЕ ====================
+    MaintenanceCreate:
+      type: object
+      required: [car_vin, problem_description]
+      properties:
+        car_vin:
+          type: string
+          description: VIN автомобиля
+        car_data:
+          $ref: '#/components/schemas/CarCreate'
+          nullable: true
+          description: Данные автомобиля (если не зарегистрирован)
+        problem_description:
+          type: string
+          description: Описание проблемы
+        services:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Список ID услуг
+          nullable: true
+        parts:
+          type: array
+          items:
+            type: object
+            properties:
+              part_id:
+                type: integer
+                minimum: 1
+              quantity:
+                type: integer
+                minimum: 1
+          description: Список необходимых запчастей
+          nullable: true
+        preferred_date:
+          type: string
+          format: date
+          description: Предпочтительная дата начала
+          nullable: true
+        manager_notes:
+          type: string
+          description: Заметки менеджера
+          nullable: true
+
+    MaintenanceResponse:
+      type: object
+      properties:
+        maintenance_id:
+          type: integer
+        car_vin:
+          type: string
+        start_date:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [registered, in_diagnosis, in_progress, waiting_for_parts, completed, cancelled]
+        problem_description:
+          type: string
+        assigned_box:
+          type: object
+          properties:
+            box_id:
+              type: integer
+            equipment:
+              type: string
+          nullable: true
+        total_cost:
+          type: number
+          description: Предварительная стоимость
+
+    MaintenanceDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/MaintenanceResponse'
+        - type: object
+          properties:
+            car:
+              $ref: '#/components/schemas/CarResponse'
+            services:
+              type: array
+              items:
+                type: object
+                properties:
+                  service:
+                    $ref: '#/components/schemas/ServiceResponse'
+                  mechanic:
+                    $ref: '#/components/schemas/MechanicResponse'
+                  status:
+                    type: string
+            used_parts:
+              type: array
+              items:
+                type: object
+                properties:
+                  part:
+                    $ref: '#/components/schemas/PartResponse'
+                  quantity_used:
+                    type: integer
+                  unit_price:
+                    type: number
+            client:
+              $ref: '#/components/schemas/ClientResponse'
+              nullable: true
+
+    MaintenanceListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceResponse'
+        total:
+          type: integer
+
+    # ==================== БОКСЫ ====================
+    BoxResponse:
+      type: object
+      properties:
+        boxid:
+          type: integer
+        capacity:
+          type: integer
+          description: Вместимость (количество машин)
+          minimum: 1
+        equipment:
+          type: string
+          description: Оборудование бокса
+        status:
+          type: string
+          enum: [free, busy, maintenance]
+          description: Текущий статус
+
+    BoxAvailabilityResponse:
+      type: object
+      properties:
+        box_id:
+          type: integer
+        box_info:
+          $ref: '#/components/schemas/BoxResponse'
+        available_dates:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              status:
+                type: string
+                enum: [free, busy]
+              available_slots:
+                type: integer
+              time_slots:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    start:
+                      type: string
+                    end:
+                      type: string
+                nullable: true
+        period:
+          type: object
+          properties:
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+        total_free_days:
+          type: integer

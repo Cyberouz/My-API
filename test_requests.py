@@ -1,7 +1,7 @@
 # test_requests_all.py
 from sqlmodel import Session
 from database import engine
-import requests
+import requests1
 from datetime import datetime, timedelta, date
 import sys
 
@@ -30,7 +30,7 @@ def test_insert_car():
                 "owner_id": 1  # Предполагаем, что клиент с ID 1 существует
             }
 
-            car = requests.insert_car(session, car_data)
+            car = requests1.insert_car(session, car_data)
             print(f"✅ Машина создана:")
             print(f"   • VIN: {car.vin}")
             print(f"   • Марка/модель: {car.make} {car.model}")
@@ -40,7 +40,7 @@ def test_insert_car():
 
             # Тест 2: Попытка вставить машину с тем же VIN (должна быть ошибка)
             try:
-                duplicate_car = requests.insert_car(session, car_data)
+                duplicate_car = requests1.insert_car(session, car_data)
                 print("❌ ОШИБКА: Дубликат VIN должен вызывать ошибку!")
             except Exception as e:
                 print(f"✅ Корректная ошибка при дублировании VIN: {str(e)[:100]}...")
@@ -67,7 +67,7 @@ def test_insert_part():
                 "price": 6500.00
             }
 
-            part = requests.insert_part(session, part_data)
+            part = requests1.insert_part(session, part_data)
             print(f"✅ Запчасть создана:")
             print(f"   • Название: {part.name}")
             print(f"   • Тип: {part.type}")
@@ -83,7 +83,7 @@ def test_insert_part():
                 "price": 850.50
             }
 
-            part2 = requests.insert_part(session, part_data2)
+            part2 = requests1.insert_part(session, part_data2)
             print(f"✅ Запчасть без артикула создана: {part2.name}")
 
             return [part, part2]
@@ -107,7 +107,7 @@ def test_insert_mechanic():
                 "work_schedule": "Пн-Сб, 8:00-17:00"
             }
 
-            mechanic = requests.insert_mechanic(session, mechanic_data)
+            mechanic = requests1.insert_mechanic(session, mechanic_data)
             print(f"✅ Механик создан:")
             print(f"   • ФИО: {mechanic.fullname}")
             print(f"   • Специализация: {mechanic.specialization}")
@@ -122,7 +122,7 @@ def test_insert_mechanic():
                 "work_schedule": "Пн-Пт, 10:00-19:00"
             }
 
-            mechanic2 = requests.insert_mechanic(session, mechanic_data2)
+            mechanic2 = requests1.insert_mechanic(session, mechanic_data2)
             print(f"✅ Второй механик создан: {mechanic2.fullname}")
 
             return [mechanic, mechanic2]
@@ -152,7 +152,7 @@ def test_get_available_dates():
             print(f"📦 Создан тестовый бокс ID: {test_box.boxid}")
 
             # Тест 1: Получение свободных дат для нового бокса
-            availability = requests.get_available_dates_for_box(
+            availability = requests1.get_available_dates_for_box(
                 session,
                 box_id=test_box.boxid,
                 days_ahead=10
@@ -176,7 +176,7 @@ def test_get_available_dates():
                 print(f"❌ Ошибка: {availability['error']}")
 
             # Тест 2: Проверка несуществующего бокса
-            invalid_result = requests.get_available_dates_for_box(session, box_id=9999)
+            invalid_result = requests1.get_available_dates_for_box(session, box_id=9999)
             if not invalid_result["success"]:
                 print(f"✅ Корректная ошибка для несуществующего бокса: {invalid_result['error']}")
 
@@ -201,7 +201,7 @@ def test_check_parts_availability():
 
             created_parts = []
             for part_data in parts_to_create:
-                part = requests.insert_part(session, part_data)
+                part = requests1.insert_part(session, part_data)
                 created_parts.append(part)
                 print(f"   Создана запчасть: {part.name} - {part.quantity} шт.")
 
@@ -212,7 +212,7 @@ def test_check_parts_availability():
                 {"name": "Тестовые колодки", "quantity": 1}
             ]
 
-            result1 = requests.check_parts_availability(session, parts_list)
+            result1 = requests1.check_parts_availability(session, parts_list)
 
             if result1["success"]:
                 print(f"✅ Результат: {'Все доступно' if result1['all_available'] else 'Не все доступно'}")
@@ -229,7 +229,7 @@ def test_check_parts_availability():
                 {"name": "Тестовые колодки", "quantity": 1}
             ]
 
-            result2 = requests.check_parts_availability(session, parts_list2)
+            result2 = requests1.check_parts_availability(session, parts_list2)
 
             if not result2["all_available"]:
                 print(f"✅ Корректно обнаружен недостаток")
@@ -245,7 +245,7 @@ def test_check_parts_availability():
                 {"name": "Несуществующая запчасть", "quantity": 5}
             ]
 
-            result3 = requests.check_parts_availability(session, parts_list3)
+            result3 = requests1.check_parts_availability(session, parts_list3)
 
             if not result3["all_available"]:
                 print(f"✅ Корректно обнаружена отсутствующая запчасть")
@@ -280,7 +280,7 @@ def test_create_maintenance():
                 "manager_notes": "Клиент просит сделать срочно"
             }
 
-            result1 = requests.create_maintenance_record(session, maintenance_data1)
+            result1 = requests1.create_maintenance_record(session, maintenance_data1)
 
             if result1["success"]:
                 print(f"✅ Обслуживание создано:")
@@ -310,7 +310,7 @@ def test_create_maintenance():
                 "preferred_date": date.today() + timedelta(days=3)
             }
 
-            result2 = requests.create_maintenance_record(session, maintenance_data2)
+            result2 = requests1.create_maintenance_record(session, maintenance_data2)
 
             if result2["success"]:
                 print(f"✅ Обслуживание для новой машины создано:")
@@ -350,7 +350,7 @@ def test_add_part_to_maintenance():
 
             # Тест 1: Добавление доступной запчасти
             print("\n📦 Тест 1: Добавление доступной запчасти")
-            result1 = requests.add_part_to_maintenance(
+            result1 = requests1.add_part_to_maintenance(
                 session,
                 maintenance_id=maintenance_id,
                 part_id=part.partid,
@@ -369,7 +369,7 @@ def test_add_part_to_maintenance():
 
             # Тест 2: Добавление той же запчасти (увеличение количества)
             print("\n📦 Тест 2: Добавление той же запчасти (увеличение количества)")
-            result2 = requests.add_part_to_maintenance(
+            result2 = requests1.add_part_to_maintenance(
                 session,
                 maintenance_id=maintenance_id,
                 part_id=part.partid,
@@ -385,7 +385,7 @@ def test_add_part_to_maintenance():
 
             # Тест 3: Попытка добавить больше, чем есть на складе
             print("\n📦 Тест 3: Попытка добавить больше, чем есть на складе")
-            result3 = requests.add_part_to_maintenance(
+            result3 = requests1.add_part_to_maintenance(
                 session,
                 maintenance_id=maintenance_id,
                 part_id=part.partid,
@@ -397,7 +397,7 @@ def test_add_part_to_maintenance():
 
             # Тест 4: Проверка отчета по использованным запчастям
             print("\n📊 Тест 4: Отчет по использованным запчастям")
-            report = requests.get_maintenance_parts_report(session, maintenance_id)
+            report = requests1.get_maintenance_parts_report(session, maintenance_id)
 
             if report["success"]:
                 print(f"✅ Отчет получен:")
@@ -454,7 +454,7 @@ def test_get_repair_box():
                 "car_type": "легковой"
             }
 
-            box1 = requests.get_repair_box_for_maintenance(session, maintenance_data1)
+            box1 = requests1.get_repair_box_for_maintenance(session, maintenance_data1)
             if box1:
                 print(f"✅ Подобран бокс #{box1.boxid}: {box1.equipment[:40]}...")
             else:
@@ -467,7 +467,7 @@ def test_get_repair_box():
                 "car_type": "внедорожник"
             }
 
-            box2 = requests.get_repair_box_for_maintenance(session, maintenance_data2)
+            box2 = requests1.get_repair_box_for_maintenance(session, maintenance_data2)
             if box2:
                 print(f"✅ Подобран бокс #{box2.boxid}: {box2.equipment[:40]}...")
             else:
@@ -480,7 +480,7 @@ def test_get_repair_box():
                 "car_type": "грузовой"
             }
 
-            box3 = requests.get_repair_box_for_maintenance(session, maintenance_data3)
+            box3 = requests1.get_repair_box_for_maintenance(session, maintenance_data3)
             if box3:
                 print(f"✅ Подобран бокс #{box3.boxid} (вместимость: {box3.capacity}): {box3.equipment[:40]}...")
             else:
@@ -517,7 +517,7 @@ def test_get_repair_box():
                 "preferred_date": test_date
             }
 
-            box4 = requests.get_repair_box_for_maintenance(session, maintenance_data4)
+            box4 = requests1.get_repair_box_for_maintenance(session, maintenance_data4)
             if box4 and box4.boxid != test_boxes[0].boxid:
                 print(f"✅ Корректно избегнут занятый бокс #{test_boxes[0].boxid}")
                 print(f"   Подобран альтернативный бокс #{box4.boxid}")
@@ -651,18 +651,18 @@ def quick_test():
             print(f"   ✅ Создан бокс: #{box.boxid}")
 
             print("\n2. 🔍 Тест доступности дат...")
-            dates = requests.get_available_dates_for_box(session, box.boxid, 5)
+            dates = requests1.get_available_dates_for_box(session, box.boxid, 5)
             if dates["success"]:
                 print(f"   ✅ Свободных дней: {dates['total_free_days']}")
 
             print("\n3. 📦 Тест наличия запчастей...")
-            availability = requests.check_parts_availability(session, [
+            availability = requests1.check_parts_availability(session, [
                 {"name": part.name, "quantity": 3}
             ])
             print(f"   ✅ Все доступно: {availability['all_available']}")
 
             print("\n4. 🔧 Тест создания обслуживания...")
-            maintenance = requests.create_maintenance_record(session, {
+            maintenance = requests1.create_maintenance_record(session, {
                 "car_vin": car.vin,
                 "problem_description": "Быстрый тест"
             })
@@ -671,7 +671,7 @@ def quick_test():
 
                 # Тест добавления запчасти
                 print("\n5. 📤 Тест добавления запчасти...")
-                add_result = requests.add_part_to_maintenance(
+                add_result = requests1.add_part_to_maintenance(
                     session,
                     maintenance["maintenance"]["maintenance_id"],
                     part.partid,
